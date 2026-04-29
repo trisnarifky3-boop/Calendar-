@@ -1,0 +1,139 @@
+<!DOCTYPE html><html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checklist Kalender Harian</title>
+  <style>
+    * { box-sizing: border-box; }body {
+  font-family: Arial;
+  margin: 0;
+  padding: 15px;
+  background-color: #121212;
+  color: #e0e0e0;
+}
+
+h2 { text-align: center; }
+
+button {
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0;
+  border: none;
+  border-radius: 8px;
+  background: #00c853;
+  color: black;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+input {
+  width: 100%;
+  background-color: #1e1e1e;
+  color: #e0e0e0;
+  border: 1px solid #333;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.day {
+  border: 1px solid #333;
+  aspect-ratio: 1/1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 12px;
+  background-color: #1e1e1e;
+}
+
+.checked {
+  background-color: #00c853;
+  color: black;
+  font-weight: bold;
+}
+
+  </style>
+</head>
+<body>
+  <h2>Checklist Harian</h2>  <input type="time" id="notifTime">
+  <button onclick="requestNotification()">Aktifkan Notifikasi</button>  <input type="month" id="monthPicker">
+  <div class="calendar" id="calendar"></div>  <script>
+    const calendar = document.getElementById('calendar');
+    const monthPicker = document.getElementById('monthPicker');
+    const notifTimeInput = document.getElementById('notifTime');
+
+    const today = new Date();
+    const defaultMonth = today.toISOString().slice(0, 7);
+    monthPicker.value = defaultMonth;
+
+    // load waktu notif tersimpan
+    const savedTime = localStorage.getItem('notif_time') || '09:00';
+    notifTimeInput.value = savedTime;
+
+    notifTimeInput.addEventListener('change', () => {
+      localStorage.setItem('notif_time', notifTimeInput.value);
+    });
+
+    monthPicker.addEventListener('change', generateCalendar);
+
+    function getKey(date) {
+      return 'check_' + date;
+    }
+
+    function generateCalendar() {
+      calendar.innerHTML = '';
+      const [year, month] = monthPicker.value.split('-');
+      const daysInMonth = new Date(year, month, 0).getDate();
+
+      for (let i = 1; i <= daysInMonth; i++) {
+        const dateStr = `${year}-${month}-${String(i).padStart(2, '0')}`;
+
+        const div = document.createElement('div');
+        div.className = 'day';
+        div.textContent = i;
+
+        if (localStorage.getItem(getKey(dateStr)) === 'true') {
+          div.classList.add('checked');
+        }
+
+        div.onclick = () => {
+          const isChecked = localStorage.getItem(getKey(dateStr)) === 'true';
+          localStorage.setItem(getKey(dateStr), !isChecked);
+          generateCalendar();
+        };
+
+        calendar.appendChild(div);
+      }
+    }
+
+    function requestNotification() {
+      if (Notification.permission !== 'granted') {
+        Notification.requestPermission();
+      }
+      startReminder();
+    }
+
+    function startReminder() {
+      setInterval(() => {
+        const now = new Date();
+        const [h, m] = (localStorage.getItem('notif_time') || '09:00').split(':');
+
+        if (now.getHours() == h && now.getMinutes() == m) {
+          new Notification('Checklist Harian', {
+            body: 'Jangan lupa isi checklist hari ini!'
+          });
+        }
+      }, 60000);
+    }
+
+    generateCalendar();
+  </script></body>
+</html>
